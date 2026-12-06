@@ -288,6 +288,16 @@ Found by playing the public v0.1.0 on the day it went out.
   movie its worker thread had just closed. Confirmed fixed by play on the PC that hit it.
 - **Session recording is off unless you tick it** in the launcher.
 
+## Changes in v0.1.3
+
+- **The selection box that grows and shrinks on its own (issue #3, and likely part of issue #2).**
+  Once a controller's stick had moved, even by accident with a pad left plugged in, the game's
+  pointer stayed in its controller mode: the next mouse click started the controller's
+  self-growing selection box, and every mouse motion pulled it back. A mouse click now takes the
+  pointer back to the mouse before the game sees it, and a box the controller mode had already
+  started becomes an ordinary drag box. `AVPE_PC_PTRFIX=0` in avpe.ini turns this off. Checked in
+  scripted runs on our test machine; if issue #2's stuck drag still happens, tell us there.
+
 ## Changes in v0.1.2
 
 - **Alt or Shift pressed or let go in the middle of a click.** One click could be split between
