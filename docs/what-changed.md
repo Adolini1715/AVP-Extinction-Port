@@ -288,6 +288,19 @@ Found by playing the public v0.1.0 on the day it went out.
   movie its worker thread had just closed. Confirmed fixed by play on the PC that hit it.
 - **Session recording is off unless you tick it** in the launcher.
 
+## Changes in v0.1.4
+
+- **Black window with anti-aliasing forced in the graphics driver.** When a driver setting forced
+  anti-aliasing on the window and the game's picture was scaled to fit it (a render resolution
+  different from the window, or the intro movies), the copy to the window was refused and the
+  screen stayed black. The port now checks the window and, if needed, draws the picture instead
+  of copying it.
+- **Robustness fixes from a code review:** the session recorder (the launcher's "record my
+  sessions" box) no longer races between its two threads, stops cleanly at exit and cannot hang
+  the crash handler; the sound device is opened once even when a movie and the game start
+  together; `avpe.ini` is written safely (a crash while saving no longer empties it); small
+  guards in the movie player and debug options.
+
 ## Changes in v0.1.3
 
 - **The selection box that grows and shrinks on its own (issue #3, and likely part of issue #2).**

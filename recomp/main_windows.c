@@ -148,13 +148,15 @@ static void ini_load(void)
     }
     if (f) fclose(f);
 }
-static void ini_save(void)
+static void ini_save(void)       /* written beside, then swapped in: a crash or full disk never leaves half a file */
 {
-    FILE *f = fopen("avpe.ini", "w");
+    FILE *f = fopen("avpe.ini.tmp", "w");
     if (!f) return;
     for (int i = 0; i < s_iniKeepN; i++) fprintf(f, "%s\n", s_iniKeep[i]);
     for (int i = 0; i < K_N; i++) if (s_iniVal[i][0]) fprintf(f, "%s=%s\n", kIniKeys[i], s_iniVal[i]);
-    fclose(f);
+    int ok = fflush(f) == 0 && !ferror(f);
+    if (fclose(f) != 0 || !ok || !MoveFileExA("avpe.ini.tmp", "avpe.ini", MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+        remove("avpe.ini.tmp");
 }
 
 static void settings_read(HWND w)
