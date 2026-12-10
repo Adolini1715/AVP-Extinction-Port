@@ -12,7 +12,8 @@ each step (OUT/NN-name.png), and fails on a crash, a hang (no new frame for
 60 s) or a step whose expected menu never shows.
 
 Scripts: front (keyboard through the front end to Marine 1, pause menu, the
-mouse over the pause menu, save, quit to the main menu, load);
+mouse over the pause menu, save, quit to the main menu, load); menusave (save
+from the pause menu by mouse, then load it back: see its docstring);
 menus (every main menu page by keyboard and mouse, no mission).
 Exit status 0 = every step passed; the log ends with a PASS/FAIL list.
 """
@@ -1206,10 +1207,71 @@ def autosave(g):
     g.key('Escape', 3)
     shot('after')
 
+def menusave(g):
+    """Pause menu > Save > a slot (MS_HOW=mouse, the default, or keys; MS_SLOTY=250 the empty
+    slot, 336 the autosave), then with MS_ROUNDTRIP=1 quit, load that save and take the pause
+    menu again: its mission clock (shots clock-at-save, clock-after-load) shows whether the
+    save came back. A click on a slot once ran the slot's load (v0.1.3 and before). The pointer
+    positions are for the default --size 1280x720."""
+    if not boot(g) or not to_mission(g):
+        return
+    play = int(os.environ.get('MS_PLAY', '100'))
+    note('playing %d s' % play); time.sleep(play)
+    labels = pause_menu(g); shot('pause-before')
+    g.goto('Save')
+    how = os.environ.get('MS_HOW', 'mouse')
+    if how == 'mouse':
+        g.goto('Resume', ('Up',)); g.moveto(910, 286, 1.0); note('focus under the pointer: %r' % g.focus())
+        m = g.mark(); g.click(0, 3)
+    else:
+        m = g.mark(); g.key('Return', 3)
+    shot('save-page')
+    pg = g.walk('Down', 8) if how != 'mouse' else [g.focus()]; note('save page: %s' % ' | '.join(pg))
+    if how == 'mouse':
+        g.goto('Autosave 1', ('Down',))  # the click must move the focus
+        g.moveto(760, int(os.environ.get('MS_SLOTY', '250')), 1.0); note('focus under the pointer: %r' % g.focus())
+        m = g.mark(); g.click(0, 0.2)
+    else:
+        g.goto('Empty', ('Up',)); m = g.mark(); g.key('Return', 0.2)
+    for i in range(10):
+        time.sleep(1); shot('after-slot-%d' % i)
+    g.poll(); note('log after the slot click:'); [note('   ' + l.rstrip()) for l in g.lines[m:] if re.match(r'\[(MENU|LEVEL|PAUSE|PCMENU|QUICKSAVE)', l)][:60]
+    check('no level load after the save click', not g.since(m, r'\[LEVEL\] load'), '')
+    note('save files on disk: %d' % sum(f == 'SaveMeta.xbx' for _, _, fs in os.walk(saves) for f in fs))
+    note('focus now %r' % g.focus())
+    if os.environ.get('MS_ROUNDTRIP') != '1':
+        return
+    shot('clock-at-save')
+    g.goto('Quit'); g.key('Return', 3); g.goto('Yes', ('Up', 'Down', 'Left', 'Right')); m = g.mark(); g.key('Return', 3)
+    check('Quit returns to the main menu', g.wait(r'(?i)\[LEVEL\] load #\d+ .mainmenu', 90, m), g.focus())
+    time.sleep(3); g.goto('Load Game')
+    m = g.mark(); g.key('Return', 3); shot('load-page')
+    pg = g.walk('Down', 8); note('load page: %s' % ' | '.join(pg))
+    # the newest save is the first used slot; click it by mouse or Enter
+    tgt = next((t for t in pg if t != 'Empty'), None)
+    g.goto(tgt, ('Up', 'Down'))
+    m = g.mark()
+    if how == 'mouse':
+        g.goto(pg[-1], ('Down',))        # focus elsewhere first so the click must move it
+        g.moveto(760, 340, 1.0)
+        note('focus under the pointer: %r' % g.focus()); m = g.mark(); g.click(0, 3)
+    else:
+        g.key('Return', 3)
+    for _ in range(3):
+        if g.since(m, r'\[LEVEL\] load #\d+ .M01/'): break
+        g.key('Return', 3)
+    l = g.wait(r'\[LEVEL\] load #\d+ .M01/', 120, m)
+    check('Load loads Marine 1', l)
+    time.sleep(25)
+    for _ in range(3):
+        mm = g.mark(); g.key('Escape', 3)
+        if any(g.text(x) == 'Resume' for x in g.since(mm, r'^\[MENU\] focus')): break
+    time.sleep(2); shot('clock-after-load')
+
 
 g = Game()
 try:
-    {'front': front, 'menus': menus, 'zoom': zoom, 'wheel': wheel, 'wheel2': wheel2, 'levelwheel': levelwheel, 'audit': audit, 'brief': brief, 'hudprobe': hudprobe, 'hudclick': hudclick, 'uplink': uplink, 'quicksave': quicksave, 'autosave': autosave, 'dragbox': dragbox, 'groups': groups, 'pausekeys': pausekeys, 'frontcontrols': frontcontrols, 'quitgame': quitgame, 'pcsettings': pcsettings, 'movieskip': movieskip, 'keylist': keylist, 'padmouse': padmouse, 'wasd': wasd, 'holdleft': holdleft, 'rightdrag': rightdrag, 'rightdrag_angles': rightdrag_angles, 'rightdrag_jitter': rightdrag_jitter, 'rightdrag_gain': rightdrag_gain, 'moviemash': moviemash, 'moviestall': moviestall, 'rightdrag_circle': rightdrag_circle}[args.script](g)
+    {'menusave': menusave, 'front': front, 'menus': menus, 'zoom': zoom, 'wheel': wheel, 'wheel2': wheel2, 'levelwheel': levelwheel, 'audit': audit, 'brief': brief, 'hudprobe': hudprobe, 'hudclick': hudclick, 'uplink': uplink, 'quicksave': quicksave, 'autosave': autosave, 'dragbox': dragbox, 'groups': groups, 'pausekeys': pausekeys, 'frontcontrols': frontcontrols, 'quitgame': quitgame, 'pcsettings': pcsettings, 'movieskip': movieskip, 'keylist': keylist, 'padmouse': padmouse, 'wasd': wasd, 'holdleft': holdleft, 'rightdrag': rightdrag, 'rightdrag_angles': rightdrag_angles, 'rightdrag_jitter': rightdrag_jitter, 'rightdrag_gain': rightdrag_gain, 'moviemash': moviemash, 'moviestall': moviestall, 'rightdrag_circle': rightdrag_circle}[args.script](g)
     if args.script != 'quitgame':
         check('no crash', g.alive(), 'exit %s' % g.p.poll())
     check('frames advancing', time.time() - g.last_frame_t < 60, 'last frame %d' % g.last_frame)

@@ -290,6 +290,10 @@ Found by playing the public v0.1.0 on the day it went out.
 
 ## Changes in v0.1.4
 
+- **Saving from the pause menu with the mouse.** Clicking a slot in the Save menu loaded that
+  slot instead of saving into it ("Load Failed" on an empty slot). A click on a save or load slot
+  now does what the controller's A button or Enter does: an empty slot saves, a used slot asks
+  to overwrite it.
 - **Black window with anti-aliasing forced in the graphics driver.** When a driver setting forced
   anti-aliasing on the window and the game's picture was scaled to fit it (a render resolution
   different from the window, or the intro movies), the copy to the window was refused and the
